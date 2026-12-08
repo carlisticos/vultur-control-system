@@ -1,0 +1,13 @@
+# MATLAB autosave and temporary files
+*.asv
+*.autosave
+*.m~
+
+# Simulink cache and generated code
+slprj/
+*.slxc
+codegen/
+
+# System files
+.DS_Store
+Thumbs.db
