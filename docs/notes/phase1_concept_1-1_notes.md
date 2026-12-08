@@ -94,11 +94,4 @@ In the sketch the axes of both frames are parallel. That is the zero-attitude ca
 - **(validar)** The CAD axes may not match the body axes (for example, the CAD x axis may run along the wing). Map the CAD frame to the body frame before using any number from it.
 - The position of O_b (the center of gravity) comes from the CAD export.
 
-## 6. Changes with respect to the handwritten notes
 
-1. "Input (entrada / valor inicial)": the input is the forces and torques; the initial state is a separate thing (Section 2).
-2. World frame origin: the notes say it is the initial point of the flight; the book says it is often chosen there, but any fixed point works (Table 3).
-3. z_b: added that it also lies in the symmetry plane and completes the right-handed system.
-4. Body frame mass distribution: added that this holds for a rigid airframe and that the tilting front motors break it in the Vultur (Section 5).
-5. Added: positive sense of roll, pitch and yaw (Table 1); the 12 or 13 states; the chains torque → ω → attitude and force → velocity → position; the inertial-frame assumption; altitude = −z; the geodetic frame.
-6. Reworded "angle of attitude / translational position" as the position and rate pairs of Table 2.
