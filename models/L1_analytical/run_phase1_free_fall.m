@@ -24,7 +24,7 @@ x0 = [0; 0; d0; 0; 0; 0];         % at rest
 
 % ---- integrate -------------------------------------------------------------
 tspan = [0 3];                    % 3 seconds
-[t, X] = ode45(@(t, x) drone_dynamics(t, x, [0;0;0], p), tspan, x0);            
+[t, X] = ode45(@(t, x) drone_dynamics(t, x, [0;0;0;90], p), tspan, x0);            
 % ---- plot altitude ---------------------------------------------------------
 altitude = -X(:, 3);              % altitude = -Down
 figure;

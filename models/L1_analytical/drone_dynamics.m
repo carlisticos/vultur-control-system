@@ -4,7 +4,7 @@ function dx = drone_dynamics(t, x, u, p) %#ok<INUSL>
 %   Inputs:
 %     t  time [s] (unused for now)
 %     x  state, 6x1: [North; East; Down; vN; vE; vD]
-%     u  rotor thrust vector, 3x1 [T1; T2; T3] in N (front-left, front-right, rear)
+%     u  rotor thrusts and front tilt, 4x1 [T1; T2; T3; tau], T in N, tau in deg
 %     p  parameter struct from params/initialize_project.m
 %
 %   Output:
@@ -21,7 +21,7 @@ function dx = drone_dynamics(t, x, u, p) %#ok<INUSL>
     T2 = u(2);
     T3 = u(3);
 
-    tau_deg = p.tilt.hover_deg;
+    tau_deg = u(4);
 
     % direction of the front motors (body frame)
     dir_front = [cosd(tau_deg); 0; -sind(tau_deg)];

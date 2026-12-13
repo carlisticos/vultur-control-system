@@ -1,7 +1,9 @@
 # Phase 1 · Tasks 1 and 2A — From the physics to the MATLAB code
 
-**Code covered:** `models/L1_analytical/drone_dynamics.m`, `run_phase1_free_fall.m`, `run_phase1_hover.m`
-**Status:** Task 1 (free fall) done and validated. Task 2A (hover, translation only) done and validated. The tilt-45° case is a prediction, not yet simulated.
+**Code covered:** `models/L1_analytical/drone_dynamics.m`, `run_phase1_free_fall.m`, `run_phase1_hover.m`, `run_phase1_tilt45.m`
+
+**Status:** Task 1 (free fall) done and validated. Task 2A (hover and tilt test, translation only) done and validated. The tilt angle is now an input and the 45° case was simulated and matches the analytical prediction.
+
 **Related:** [Concept 1.1 notes](phase1_concept_1-1_notes.md), [Concept 1.2 notes](phase1_concept_1-2_notes.md), [conventions](../conventions.md)
 
 This note records the reasoning that led to each line of code, so that the physics is documented and not only the script. For every step it states the physical idea, the equation, and the MATLAB line that implements it.
@@ -26,11 +28,11 @@ Altitude is the negative of D, because D points down. The drone is not allowed t
 |---|---|---|
 | `t` | Current time | Given by `ode45`; unused for now because nothing depends explicitly on time |
 | `x` | State (6×1) | Given by `ode45` |
-| `u` | Rotor thrusts `[T1; T2; T3]` in N | Control input; set by the run script (later, by the controller) |
+| `u` | Rotor thrusts and front tilt `[T1; T2; T3; tau]`, thrusts in N and tilt in degrees | Control input; set by the run script (later, by the controller) |
 | `p` | Fixed parameters (mass, g, tilt limits) | `params/initialize_project.m` |
 | `dx` | State derivative (6×1) | Output: `[pos_dot; vel_dot]` |
 
-Reading Table 1: `u` is kept apart from `p` on purpose. The thrusts will change at every instant when a controller is acting, while `p` only holds quantities that stay fixed.
+Reading Table 1: `u` is kept apart from `p` on purpose. The thrusts and the tilt will change at every instant when a controller is acting, while `p` only holds quantities that stay fixed. `T1` is the front-left rotor, `T2` the front-right and `T3` the rear.
 
 ---
 
@@ -100,6 +102,7 @@ Task 2 splits in two parts. **Part A** adds the rotor thrusts to the translation
 - Body frame: x forward (nose), y right, z down. Therefore "up" in the body is **−z**.
 - Tilt angle τ of the two front motors: **τ = 90° is hover** (thrust straight up) and **τ = 0° is cruise** (thrust forward). The range is 0° to 90°.
 - The rear motor is fixed and always points up.
+- Both front servos move to **the same angle** at all times, for safety (confirmed with the mechanical team, 13 December 2026). One tilt angle τ is therefore enough, and the two front motors share the same thrust direction.
 - τ is **not** the body pitch θ. τ is the angle of the motor with respect to the fuselage, and θ is the orientation of the whole drone with respect to NED. They need different names in the code.
 - The **magnitude** of each thrust comes from the rotor speed (rpm); the **direction** comes from the tilt.
 
@@ -158,7 +161,7 @@ Splitting evenly gives `T_i = m·g/3` per rotor. **Caution (validar):** an even 
 | Physical idea | Equation | MATLAB |
 |---|---|---|
 | Thrust magnitudes | `T1, T2, T3` | `T1 = u(1); T2 = u(2); T3 = u(3);` |
-| Tilt angle (degrees) | `τ = 90°` at hover | `tau_deg = p.tilt.hover_deg;` |
+| Tilt angle (degrees) | `τ`, an input | `tau_deg = u(4);` |
 | Front-motor direction | `[cos τ; 0; -sin τ]` | `dir_front = [cosd(tau_deg); 0; -sind(tau_deg)];` |
 | Total thrust in the body | `(T1+T2)·dir_front + T3·[0;0;-1]` | `F_thrust = (T1 + T2) * dir_front + T3 * [0;0;-1];` |
 | Add weight (`R = I`) | `F = [0;0;m·g] + F_thrust` | `F_total = [0;0;p.m*p.g] + F_thrust;` |
@@ -177,15 +180,41 @@ Reading Table 4: `cosd` and `sind` take degrees, so the tilt can stay in degrees
 
 ### 3.8 What this test does not cover
 
-At τ = 90°, `cos τ = 0`, so the forward component of `dir_front` was never exercised. The hover test confirms the vertical part (`−sin τ`) but could hide an error in the forward part. Testing needs a tilt different from 90°.
+At τ = 90°, `cos τ = 0`, so the forward component of `dir_front` was never exercised. The hover test confirms the vertical part (`−sin τ`) but could hide an error in the forward part. Testing needs a tilt different from 90°, which is done in Section 4.
 
 ---
 
-## 4. Prediction for tilt = 45° (not yet simulated)
+## 4. Tilt test at 45°
 
-Keep the same thrusts (`m·g/3` each) and tilt the front motors to 45°. Predicting before running:
+### 4.1 The tilt becomes an input
 
-**Table 5.** Predicted forces and accelerations, `m = 10 kg` (placeholder), `g = 9.81 m/s²`. Calculated by hand from the equations above; to be compared with the simulation.
+The hover test could not exercise the forward component of the thrust, because `cos 90° = 0`. To test it, the tilt had to change, so τ was moved from the parameters to the input vector:
+
+```
+u = [ T1 ; T2 ; T3 ; tau ]       thrusts in N, tau in degrees
+```
+
+Both front servos share one angle (see Section 3.2), so one extra element is enough. The change in the code was small: `tau_deg = u(4);` in `drone_dynamics.m`, and the callers pass four elements (`[0;0;0;90]` for free fall, and the three hover thrusts plus `p.tilt.hover_deg` for hover). After the change, the free-fall parabola and the flat hover line were re-run and came out unchanged.
+
+### 4.2 Prediction
+
+With constant thrusts and a constant tilt, the net force is constant, so the motion has constant acceleration. The two accelerations come from the thrust components:
+
+```
+F_up = (T1 + T2)·sin(tau) + T3          total upward thrust
+a_D  = g - F_up / m                      net acceleration downward
+a_N  = (T1 + T2)·cos(tau) / m            acceleration to the north
+```
+
+Check with the known case: at hover (tau = 90°, `T_i = m·g/3`) `F_up = m·g`, so `a_D = 0`, and `a_N = 0`. A first version of `a_D` that forgot the gravity gave `g` at hover, which showed the error at once.
+
+The expected curves are the same as in free fall, with `a_D` in place of `g`:
+
+```
+h(t) = h0 - 0.5·a_D·t²        N(t) = 0.5·a_N·t²
+```
+
+**Table 5.** Predicted forces and accelerations, `m = 10 kg` (placeholder), `g = 9.81 m/s²`, calculated by hand.
 
 | Quantity | τ = 90° (hover) | τ = 45° | τ = 0° |
 |---|---|---|---|
@@ -194,9 +223,33 @@ Keep the same thrusts (`m·g/3` each) and tilt the front motors to 45°. Predict
 | Acceleration forward (m/s²) | 0 | 4.62 | 6.54 |
 | Acceleration downward (m/s²) | 0 | 1.92 | 6.54 |
 
-Reading Table 5: inclining a motor does not change its force, it **shares** the force between lifting and pushing forward. At 45° each front motor lifts with `sin 45° = 0.707` of its thrust, so the total lift drops to 0.805 of the weight and the drone sinks while it accelerates forward. As a reference, with constant acceleration the drone would lose about 8.6 m of altitude and gain about 21 m forward in 3 s (valid here only because the attitude is frozen and the thrust is constant). (validar when the tilt is an input and the case is simulated.)
+Reading Table 5: inclining a motor does not change its force, it **shares** the force between lifting and pushing forward. At 45° each front motor lifts with `sin 45° = 0.707` of its thrust, so the total lift drops to 0.805 of the weight and the drone sinks while it accelerates forward.
 
-### 4.1 Consequence for the transition
+### 4.3 Result
+
+`run_phase1_tilt45.m` uses `tilt_deg = 45` and `T1 = T2 = T3 = m·g/3`. It computes the expected curves from the formulas above and compares them with the `ode45` solution.
+
+**Table 6.** Simulation against the analytical expectation at t = 3 s, tilt 45°.
+
+| Quantity | Simulation | Expected |
+|---|---|---|
+| `a_D` (m/s²) | — | 1.916 |
+| `a_N` (m/s²) | — | 4.624 |
+| Altitude (m) | 41.38 | 41.38 |
+| North position (m) | 20.81 | 20.81 |
+| Max error, altitude and north (m) | 7.1e-15 | — |
+
+![Figure 3](../../plots/phase1_tilt45_altitude.png)
+
+**Figure 3.** Altitude at tilt 45°, simulation and expected curve, `plots/phase1_tilt45_altitude.png`.
+
+![Figure 4](../../plots/phase1_tilt45_north.png)
+
+**Figure 4.** North position at tilt 45°, simulation and expected curve, `plots/phase1_tilt45_north.png`.
+
+Reading Table 6 and Figures 3 and 4: the simulated and expected curves overlap, and the maximum error is of the order of floating-point rounding. The drone loses about 8.6 m of altitude and advances about 21 m to the north in 3 s, as predicted. This confirms that the forward term `cos τ` of `drone_dynamics.m` works, and that the tilt can be changed as an input. It confirms that **the code reproduces the equations**. Whether the equations describe the real drone depends on the real mass, thrusts and tilt range, which are still provisional.
+
+### 4.4 Consequence for the transition
 
 To avoid losing altitude while tilting, the thrusts `T1, T2, T3` must **increase** as τ decreases. The relation between them and τ is the job of the control-allocation layer (the allocation depends on the tilt and on the flight mode). In a real transition there is a second actor: the wing. Its lift grows with the square of the airspeed, so the flight is a **relay**: at near-hover the motors carry the weight, as speed grows the wing takes over, and in cruise the wing carries all the weight while the front motors only push forward and the rear motor is off. Coordinating tilt, speed and thrust so the wing takes over in time is what makes the transition hard, and it is a candidate research topic. The wing is not modelled yet.
 
@@ -204,7 +257,8 @@ To avoid losing altitude while tilting, the thrusts `T1, T2, T3` must **increase
 
 ## 5. Limitations and decisions
 
-- **(decidir)** Make the tilt τ an input of the model, like `u`, so that 45° and other values can be simulated. At the moment τ is read from `p.tilt.hover_deg`, which is fixed at 90°.
+- **Decided:** the tilt τ is an input, `u = [T1; T2; T3; tau]`, with both front servos at the same angle (confirmed with the mechanical team). If the design ever allows independent angles, `u` grows to five elements and the thrust is the sum of one term per rotor.
+- **(validar)** With coupled servos, how the yaw control is obtained in hover. It is not needed until the attitude is in the state, and it matters when the moments are built in Part B.
 - **Provisional values:** `p.m = 10 kg`; the inertia `p.J` and the rotor positions are NaN until the CAD is final.
 - **Frozen attitude:** `R = I`. The thrust only rotates into the world frame once the attitude is in the state (concepts 1.2 and 1.4).
 - **No ground contact, no aerodynamics, no motor dynamics.** The thrust is applied instantly.
@@ -214,7 +268,7 @@ To avoid losing altitude while tilting, the thrusts `T1, T2, T3` must **increase
 
 ## 6. Mistakes made on the way (kept on purpose)
 
-**Table 6.** Errors found while writing the code and how they were fixed.
+**Table 7.** Errors found while writing the code and how they were fixed.
 
 | Error | Fix |
 |---|---|
@@ -225,5 +279,9 @@ To avoid losing altitude while tilting, the thrusts `T1, T2, T3` must **increase
 | Rear thrust written without its magnitude | Contribution is `T3·[0;0;-1]`, not just the direction |
 | Expected the drone to rise at τ = 45° | Lift is `sin τ` of the thrust, so it falls below the weight |
 | Changing the signature broke the free-fall script | Update every caller and re-run the old test |
+| Used `T1`, `T2`, `T3` in a script where they were not defined | Names live where they are defined; define them in the script, or use `T` |
+| `F_up` written as a vector of symbols | It is one number: the sum of the vertical components |
+| `a_D = F_up / m` forgot the gravity (gave `g` at hover) | `a_D = g - F_up / m`; test any formula at hover, where the answer is 0 |
+| Missing `*` and the division by `m` in `a_N` | Write every product explicitly; force divided by mass is acceleration |
 
-Reading Table 6: the most useful habit was testing each formula at the cases whose answer is known (τ = 0° and τ = 90°) before trusting it.
+Reading Table 7: the most useful habit was testing each formula at the cases whose answer is known (τ = 0° and τ = 90°) before trusting it.

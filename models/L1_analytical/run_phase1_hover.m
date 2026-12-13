@@ -24,7 +24,7 @@ x0 = [0; 0; d0; 0; 0; 0];         % at rest
 
 % ---- integrate -------------------------------------------------------------
 tspan = [0 3];                    % 3 seconds
-u = [p.m*p.g/3; p.m*p.g/3; p.m*p.g/3];   % hover: equal split   
+u = [p.m*p.g/3; p.m*p.g/3; p.m*p.g/3; p.tilt.hover_deg];   % hover: equal split, tilt at hover 
 [t, X] = ode45(@(t, x) drone_dynamics(t, x, u, p), tspan, x0);         
 % ---- plot altitude ---------------------------------------------------------
 altitude = -X(:, 3);              % altitude = -Down
