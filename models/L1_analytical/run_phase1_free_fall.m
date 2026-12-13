@@ -1,14 +1,14 @@
-% RUN_PHASE1_FREE_FALL  Phase 1 – rigid-body simulator, minimal version.
+% Phase 1 - free-fall test (Task 1)
 %
-%   Goal: reproduce the free-fall parabola  d = d0 + 0.5*g*t^2.
+%  Goal: with zero thrust, the simulated altitude must match the analytical
+%  free-fall parabola  h(t) = h0 - 0.5*g*t^2.
 %
-%   Frame convention: NED. The z axis points DOWN, so gravity is POSITIVE
-%   in z. (See docs/conventions.md.)
+%  Frame convention: NED. The z axis points DOWN, so gravity is POSITIVE
+%  in z. (See docs/conventions.md.)
 %
-%   How to use:
-%     1) Fill the TODOs in drone_dynamics.m.
-%     2) Fill the TODO below (theoretical curve).
-%     3) Run this script. Both curves must coincide.
+%  How to use:
+%    1) Run this script (drone_dynamics.m must be complete).
+%    2) Both curves must coincide.
 
 clear; clc;
 
@@ -29,10 +29,10 @@ tspan = [0 3];                    % 3 seconds
 altitude = -X(:, 3);              % altitude = -Down
 figure;
 plot(t, altitude, 'LineWidth', 2); hold on;
-% TODO: also plot the theoretical parabola  -(d0 + 0.5*g*t.^2)
+% analytical altitude: h(t) = h0 - 0.5*g*t^2  (D is negative, so h = -D)
 theoreticalAltitude = - (d0 + 0.5*p.g*t.^2);
 plot(t, theoreticalAltitude, '--', 'LineWidth', 2);
 legend('Simulation', 'Theory', 'Location', 'best');
-%       and check that both curves coincide.
+
 grid on; xlabel('t [s]'); ylabel('altitude [m]');
 title('Phase 1 - free fall');
