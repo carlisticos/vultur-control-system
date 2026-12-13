@@ -10,17 +10,19 @@ function dx = drone_dynamics(t, x, p) %#ok<INUSL>
 %     dx time derivative of the state, 6x1.
 
     % --- 1) unpack the state ---
-    % TODO: split  pos = x(1:3)  and  vel = x(4:6)
+
+    pos = x(1:3);
+
+    vel = x(4:6);
 
     % --- 2) forces in the world frame (NED) ---
-    % TODO: for now only gravity.
-    %       In NED, gravity points to +z (Down). Build F_total (3x1 vector).
+    
+    F_total = [0;0;p.m*p.g];
 
     % --- 3) derivatives ---
-    % TODO: pos_dot = vel
-    % TODO: vel_dot = F_total / mass
+    pos_dot = vel;
+    vel_dot = F_total / p.m;
 
     % --- 4) pack the derivative (6x1 column) ---
-    % dx = [pos_dot; vel_dot];
-    dx = zeros(6, 1);   % <-- replace this line
+    dx = [pos_dot;vel_dot];   
 end

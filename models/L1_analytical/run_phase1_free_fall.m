@@ -31,6 +31,9 @@ altitude = -X(:, 3);              % altitude = -Down
 figure;
 plot(t, altitude, 'LineWidth', 2); hold on;
 % TODO: also plot the theoretical parabola  -(d0 + 0.5*g*t.^2)
+theoreticalAltitude = - (d0 + 0.5*p.g*t.^2);
+plot(t, theoreticalAltitude, '--', 'LineWidth', 2);
+legend('Simulation', 'Theory', 'Location', 'best');
 %       and check that both curves coincide.
 grid on; xlabel('t [s]'); ylabel('altitude [m]');
 title('Phase 1 - free fall');
