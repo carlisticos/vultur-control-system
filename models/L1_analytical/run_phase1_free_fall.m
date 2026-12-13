@@ -20,12 +20,11 @@ p = initialize_project();
 % ---- initial state  x = [pos(3); vel(3)]  in NED -------------------------
 % pos = [North; East; Down].  Dropping from 50 m of altitude:
 d0 = -50;                         % initial Down (negative = 50 m above ground)
-x0 = [0; 0; d0; 0; 0; 0];         % at rest
+x0 = [0; 0; d0; 0; 0; 0];         % at rest                                                                                                                                 
 
 % ---- integrate -------------------------------------------------------------
 tspan = [0 3];                    % 3 seconds
-[t, X] = ode45(@(t, x) drone_dynamics(t, x, p), tspan, x0);
-
+[t, X] = ode45(@(t, x) drone_dynamics(t, x, [0;0;0], p), tspan, x0);            
 % ---- plot altitude ---------------------------------------------------------
 altitude = -X(:, 3);              % altitude = -Down
 figure;
