@@ -1,7 +1,9 @@
 # Phase 1 · Tasks 1 and 2A — From the physics to the MATLAB code
 
 **Code covered:** `models/L1_analytical/drone_dynamics.m`, `run_phase1_free_fall.m`, `run_phase1_hover.m`
+
 **Status:** Task 1 (free fall) done and validated. Task 2A (hover, translation only) done and validated. The tilt-45° case is a prediction, not yet simulated.
+
 **Related:** [Concept 1.1 notes](phase1_concept_1-1_notes.md), [Concept 1.2 notes](phase1_concept_1-2_notes.md), [conventions](../conventions.md)
 
 This note records the reasoning that led to each line of code, so that the physics is documented and not only the script. For every step it states the physical idea, the equation, and the MATLAB line that implements it.
