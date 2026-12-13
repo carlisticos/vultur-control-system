@@ -1,5 +1,6 @@
 # Phase 1 · Tasks 1 and 2A — From the physics to the MATLAB code
 
+
 **Code covered:** `models/L1_analytical/drone_dynamics.m`, `run_phase1_free_fall.m`, `run_phase1_hover.m`, `run_phase1_tilt45.m`
 
 **Status:** Task 1 (free fall) done and validated. Task 2A (hover and tilt test, translation only) done and validated. The tilt angle is now an input and the 45° case was simulated and matches the analytical prediction.
